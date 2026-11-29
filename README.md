@@ -1,0 +1,46 @@
+# Vinil Player
+
+Player de música no navegador, com disco de vinil, temas animados e letras sincronizadas.
+Toca as músicas do seu aparelho e vídeos do YouTube (player oficial) na mesma fila.
+
+## Telas
+
+- **Player:** disco de vinil que gira, com barra de tempo curva que você arrasta. Alterna entre Disco e Letra. Tem curtir, aleatório, repetir (todas ou uma), volume, velocidade (0,75x a 1,5x) e timer para dormir.
+- **Buscar:** filtra as músicas do aparelho e busca no YouTube. Também aceita link de vídeo ou de playlist.
+- **Biblioteca:** Fila, Curtidas, Listas e Recentes. Em cada música, o botão de opções permite tocar a seguir, adicionar à fila, curtir, adicionar a uma lista e remover.
+- **Temas:** Fumaça (segue as cores da música), Neve, Sakura, Aurora, Chuva, Neon e Estrelado.
+- **Mini player:** aparece embaixo quando você sai da tela do Player.
+
+## Músicas do aparelho
+
+Toque em **Adicionar músicas** na tela Buscar e escolha os arquivos. Nomes no formato `Artista - Título` separam artista e título.
+Para letra sincronizada, selecione também o `.lrc` de mesmo nome (`Artista - Titulo.mp3` e `Artista - Titulo.lrc`). Para as demais músicas, o app tenta achar a letra no [LRCLIB](https://lrclib.net), um serviço aberto de letras. Pode não achar ou errar, e você sempre pode adicionar um `.lrc`.
+Os arquivos não saem do seu aparelho.
+
+## YouTube
+
+Usa o player oficial incorporado: os anúncios e as regras do YouTube continuam valendo. Por regra do YouTube, o vídeo fica visível na tela do Player e **pausa quando você sai dela**.
+
+- Só funciona em endereço `http` ou `https`. No GitHub Pages funciona direto. No computador, rode `python3 -m http.server 8000` na pasta e abra `http://localhost:8000`.
+- **Links:** cole o link de um vídeo ou de uma playlist na tela Buscar.
+- **Busca por nome:** toque em **Chave** e cole uma chave da YouTube Data API v3 (gratuita, criada no Google Cloud Console). Ela fica salva só no seu navegador. Com a chave, as playlists vêm completas (até 200 músicas) e com títulos.
+- Playlists sem chave funcionam se forem públicas, e os títulos aparecem aos poucos. Playlists privadas e as automáticas (Mix) não funcionam.
+
+## Listas, curtidas e recentes
+
+Ficam salvas no navegador. Músicas do YouTube tocam sempre. Para músicas do aparelho, o navegador não guarda os arquivos: adicione os arquivos de novo a cada visita e as listas voltam a tocar. A fila atual não é salva.
+
+## Publicar no GitHub Pages
+
+1. Crie um repositório e envie estes arquivos.
+2. Em **Settings > Pages**, escolha **Deploy from a branch**, branch `main`, pasta `/ (root)`.
+3. Em alguns minutos o app abre em `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`.
+
+## Créditos
+
+Visual e ideias inspirados em [ZYX](https://github.com/henrywizzrd/zyx) (MIT) e [Echo Music](https://github.com/EchoMusicApp/Echo-Music).
+Este projeto é uma recriação independente para a web e não usa código desses repositórios.
+
+## Licença
+
+MIT. Veja o arquivo `LICENSE`.
