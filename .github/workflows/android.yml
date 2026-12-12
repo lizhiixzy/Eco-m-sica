@@ -2,7 +2,7 @@ name: Gerar APK do Android
 
 # Este arquivo é tudo o que você precisa para gerar o app Android (.apk).
 # Ele cria o projeto Android, compila na nuvem do GitHub e publica o APK em "Releases".
-# Requisito: o site (index.html, icon-192.png etc.) já estar neste repositório e publicado no GitHub Pages.
+# O app abre o seu site do GitHub Pages. O ícone já vai embutido aqui.
 
 on:
   workflow_dispatch:
@@ -23,18 +23,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Baixar o repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Instalar o Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Instalar o Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
+      - name: Instalar o Gradle 8.7
+        run: |
+          curl -fsSL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o gradle.zip
+          unzip -q gradle.zip -d "$HOME/gradle"
+          echo "$HOME/gradle/gradle-8.7/bin" >> "$GITHUB_PATH"
+
+      - name: Garantir o Android SDK 34
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" || true
 
       - name: Descobrir o endereço do site
         env:
@@ -56,7 +63,7 @@ jobs:
       - name: Montar o projeto Android
         run: |
           P=build_android
-          mkdir -p $P/src/main/java/br/com/playerdemusica $P/src/main/res/values $P/src/main/res/mipmap-xxxhdpi $P/src/main/assets
+          mkdir -p $P/src/main/java/br/com/playerdemusica $P/src/main/res/values $P/src/main/res/mipmap-xxhdpi $P/src/main/assets
           cat > $P/settings.gradle <<'EOF_ARQUIVO'
           pluginManagement {
               repositories {
@@ -387,29 +394,42 @@ jobs:
           </body>
           </html>
           EOF_ARQUIVO
-          cp icon-192.png $P/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-
-      - name: Compilar o APK
-        working-directory: build_android
-        run: gradle assembleDebug -PSITE_URL="$SITE_URL" --no-daemon
-
-      - name: Separar o arquivo
-        run: cp build_android/build/outputs/apk/debug/*-debug.apk Player-de-Musica.apk
-
-      - name: Guardar o APK na página da execução
-        uses: actions/upload-artifact@v4
-        with:
-          name: Player-de-Musica-apk
-          path: Player-de-Musica.apk
-
-      - name: Publicar o APK para baixar no celular
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: apk-${{ github.run_number }}
-          name: Player de Música (APK ${{ github.run_number }})
-          body: |
-            App Android do Player de Música.
-            Baixe o arquivo Player-de-Musica.apk abaixo e instale no celular.
-            O app abre este endereço: ${{ env.SITE_URL }}
-          files: Player-de-Musica.apk
-          
+          base64 -d > $P/src/main/res/mipmap-xxhdpi/ic_launcher.png <<'EOF_ICONE'
+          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
+        
