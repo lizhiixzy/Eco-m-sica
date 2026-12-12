@@ -1,4 +1,4 @@
-# Player de Música
+# Lunify
 
 Player de música no navegador, com capa da música, temas animados e letras sincronizadas.
 Toca as músicas do seu aparelho e vídeos do YouTube (player oficial) na mesma fila.
