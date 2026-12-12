@@ -653,7 +653,7 @@ jobs:
       - name: Separar o arquivo
         run: |
           ls -l build_android/build/outputs/apk/debug/
-          cp build_android/build/outputs/apk/debug/*-debug.apk Player-de-Musica.apk
+          cp build_android/build/outputs/apk/debug/*-debug.apk Lunify.apk
 
       - name: Guardar o APK na página da execução
         uses: actions/upload-artifact@v7
