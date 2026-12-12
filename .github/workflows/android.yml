@@ -63,7 +63,7 @@ jobs:
       - name: Montar o projeto Android
         run: |
           P=build_android
-          mkdir -p $P/src/main/java/br/com/playerdemusica $P/src/main/res/values $P/src/main/res/mipmap-xxhdpi $P/src/main/assets
+          mkdir -p $P/src/main/java/br/com/Lunify $P/src/main/res/values $P/src/main/res/mipmap-xxhdpi $P/src/main/assets
           cat > $P/settings.gradle <<'EOF_ARQUIVO'
           pluginManagement {
               repositories {
@@ -79,7 +79,7 @@ jobs:
                   mavenCentral()
               }
           }
-          rootProject.name = "PlayerDeMusica"
+          rootProject.name = "Lunify"
           EOF_ARQUIVO
           cat > $P/build.gradle <<'EOF_ARQUIVO'
           plugins {
@@ -87,11 +87,11 @@ jobs:
           }
 
           android {
-              namespace 'br.com.playerdemusica'
+              namespace 'br.com.Lunify'
               compileSdk 34
 
               defaultConfig {
-                  applicationId 'br.com.playerdemusica'
+                  applicationId 'br.com.Lunify'
                   minSdk 24
                   targetSdk 34
                   versionCode 1
@@ -143,8 +143,8 @@ jobs:
               </application>
           </manifest>
           EOF_ARQUIVO
-          cat > $P/src/main/java/br/com/playerdemusica/MainActivity.java <<'EOF_ARQUIVO'
-          package br.com.playerdemusica;
+          cat > $P/src/main/java/br/com/Lunify/MainActivity.java <<'EOF_ARQUIVO'
+          package br.com.Lunify;
 
           import android.app.Activity;
           import android.content.ActivityNotFoundException;
@@ -165,7 +165,7 @@ jobs:
           import android.widget.FrameLayout;
 
           /**
-           * Abre o site do Player de Música dentro de um app Android (WebView).
+           * Abre o site do Lunify dentro de um app Android (WebView).
            * Músicas salvas, capas e letras ficam guardadas no armazenamento privado do app.
            */
           public class MainActivity extends Activity {
@@ -362,7 +362,7 @@ jobs:
           cat > $P/src/main/res/values/strings.xml <<'EOF_ARQUIVO'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <string name="app_name">Player de Música</string>
+              <string name="app_name">Lunify</string>
           </resources>
           EOF_ARQUIVO
           cat > $P/src/main/assets/offline.html <<'EOF_ARQUIVO'
@@ -382,7 +382,7 @@ jobs:
           <body>
           <div>
           <h1>Sem conexão</h1>
-          <p>Não consegui abrir o Player de Música agora. Confira a internet e tente de novo. Depois da primeira abertura, o app passa a abrir sem internet.</p>
+          <p>Não consegui abrir o Lunify agora. Confira a internet e tente de novo. Depois da primeira abertura, o app passa a abrir sem internet.</p>
           <button id="b">Tentar de novo</button>
           </div>
           <script>
@@ -658,17 +658,17 @@ jobs:
       - name: Guardar o APK na página da execução
         uses: actions/upload-artifact@v7
         with:
-          name: Player-de-Musica-apk
-          path: Player-de-Musica.apk
+          name: Lunify-apk
+          path: Lunify.apk
 
       - name: Publicar o APK para baixar no celular
         uses: softprops/action-gh-release@v3
         with:
           tag_name: apk-${{ github.run_number }}
-          name: Player de Música (APK ${{ github.run_number }})
+          name: Lunify (APK ${{ github.run_number }})
           body: |
-            App Android do Player de Música.
-            Baixe o arquivo Player-de-Musica.apk abaixo e instale no celular.
+            App Android do Lunify.
+            Baixe o arquivo Lunify.apk abaixo e instale no celular.
             O app abre este endereço: ${{ env.SITE_URL }}
-          files: Player-de-Musica.apk
+          files: Lunify.apk
         
