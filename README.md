@@ -68,12 +68,6 @@ Usa o player oficial incorporado: os anúncios e as regras do YouTube continuam 
 
 Ficam salvas no navegador. As músicas do YouTube e as do celular (que ficam salvas no app) tocam sempre. A fila atual não é salva.
 
-## Publicar no GitHub Pages
-
-1. Crie um repositório e envie estes arquivos.
-2. Em **Settings > Pages**, escolha **Deploy from a branch**, branch `main`, pasta `/ (root)`.
-3. Em alguns minutos o app abre em `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`.
-
 ## Créditos
 
 Visual e ideias (temas e dock) inspirados em [ZYX](https://github.com/henrywizzrd/zyx) (MIT) e [Echo Music](https://github.com/EchoMusicApp/Echo-Music).
