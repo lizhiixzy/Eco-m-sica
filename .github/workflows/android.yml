@@ -1,0 +1,415 @@
+name: Gerar APK do Android
+
+# Este arquivo é tudo o que você precisa para gerar o app Android (.apk).
+# Ele cria o projeto Android, compila na nuvem do GitHub e publica o APK em "Releases".
+# Requisito: o site (index.html, icon-192.png etc.) já estar neste repositório e publicado no GitHub Pages.
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: 'Endereço do site (deixe vazio para usar o GitHub Pages deste repositório)'
+        required: false
+        default: ''
+  push:
+    paths:
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar o Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar o Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Descobrir o endereço do site
+        env:
+          ENTRADA: ${{ github.event.inputs.site_url }}
+        run: |
+          DONO="${GITHUB_REPOSITORY_OWNER}"
+          REPO="${GITHUB_REPOSITORY#*/}"
+          if [ -n "$ENTRADA" ]; then
+            URL="$ENTRADA"
+          elif [ "${REPO,,}" = "${DONO,,}.github.io" ]; then
+            URL="https://${DONO}.github.io/"
+          else
+            URL="https://${DONO}.github.io/${REPO}/"
+          fi
+          case "$URL" in */) ;; *) URL="${URL}/" ;; esac
+          echo "SITE_URL=$URL" >> "$GITHUB_ENV"
+          echo "O app vai abrir: $URL"
+
+      - name: Montar o projeto Android
+        run: |
+          P=build_android
+          mkdir -p $P/src/main/java/br/com/playerdemusica $P/src/main/res/values $P/src/main/res/mipmap-xxxhdpi $P/src/main/assets
+          cat > $P/settings.gradle <<'EOF_ARQUIVO'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "PlayerDeMusica"
+          EOF_ARQUIVO
+          cat > $P/build.gradle <<'EOF_ARQUIVO'
+          plugins {
+              id 'com.android.application' version '8.5.2'
+          }
+
+          android {
+              namespace 'br.com.playerdemusica'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId 'br.com.playerdemusica'
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName '1.0'
+                  // Endereço do site que o app abre. O fluxo do GitHub preenche isto sozinho.
+                  buildConfigField 'String', 'SITE_URL', "\"${project.findProperty('SITE_URL') ?: 'https://exemplo.github.io/'}\""
+              }
+
+              buildFeatures {
+                  buildConfig true
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+              }
+          }
+          EOF_ARQUIVO
+          cat > $P/src/main/AndroidManifest.xml <<'EOF_ARQUIVO'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET" />
+
+              <application
+                  android:label="@string/app_name"
+                  android:icon="@mipmap/ic_launcher"
+                  android:allowBackup="true"
+                  android:usesCleartextTraffic="false"
+                  android:theme="@android:style/Theme.Material.NoActionBar">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:launchMode="singleTask"
+                      android:windowSoftInputMode="adjustResize"
+                      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|fontScale">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF_ARQUIVO
+          cat > $P/src/main/java/br/com/playerdemusica/MainActivity.java <<'EOF_ARQUIVO'
+          package br.com.playerdemusica;
+
+          import android.app.Activity;
+          import android.content.ActivityNotFoundException;
+          import android.content.ClipData;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.view.View;
+          import android.webkit.CookieManager;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceError;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.FrameLayout;
+
+          /**
+           * Abre o site do Player de Música dentro de um app Android (WebView).
+           * Músicas salvas, capas e letras ficam guardadas no armazenamento privado do app.
+           */
+          public class MainActivity extends Activity {
+
+              private static final int PEDIR_ARQUIVOS = 1001;
+              private static final String COR_FUNDO = "#0B0816";
+
+              private WebView web;
+              private FrameLayout raiz;
+              private View telaCheia;
+              private WebChromeClient.CustomViewCallback telaCheiaCb;
+              private ValueCallback<Uri[]> arquivosCb;
+              private String host;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  int cor = Color.parseColor(COR_FUNDO);
+                  getWindow().setStatusBarColor(cor);
+                  getWindow().setNavigationBarColor(cor);
+
+                  raiz = new FrameLayout(this);
+                  raiz.setBackgroundColor(cor);
+                  web = new WebView(this);
+                  web.setBackgroundColor(cor);
+                  raiz.addView(web, new FrameLayout.LayoutParams(
+                          FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                  setContentView(raiz);
+
+                  host = Uri.parse(BuildConfig.SITE_URL).getHost();
+
+                  WebSettings s = web.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setDatabaseEnabled(true);
+                  s.setMediaPlaybackRequiresUserGesture(false);
+                  s.setAllowFileAccess(false);
+                  s.setAllowContentAccess(false);
+                  s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+
+                  CookieManager cookies = CookieManager.getInstance();
+                  cookies.setAcceptCookie(true);
+                  cookies.setAcceptThirdPartyCookies(web, true);
+
+                  web.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                          Uri u = request.getUrl();
+                          String esquema = u.getScheme();
+                          if ("file".equals(esquema) || "about".equals(esquema)) {
+                              return false;
+                          }
+                          if (host != null && host.equalsIgnoreCase(u.getHost())) {
+                              return false;
+                          }
+                          try {
+                              startActivity(new Intent(Intent.ACTION_VIEW, u));
+                          } catch (ActivityNotFoundException e) {
+                              // sem app para abrir o link: ignora
+                          }
+                          return true;
+                      }
+
+                      @Override
+                      public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                          if (request.isForMainFrame()) {
+                              view.loadUrl("file:///android_asset/offline.html?u=" + Uri.encode(BuildConfig.SITE_URL));
+                          }
+                      }
+                  });
+
+                  web.setWebChromeClient(new WebChromeClient() {
+                      // Botão "Adicionar músicas": abre o seletor de arquivos do Android
+                      @Override
+                      public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                          if (arquivosCb != null) {
+                              arquivosCb.onReceiveValue(null);
+                          }
+                          arquivosCb = callback;
+                          Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                          i.addCategory(Intent.CATEGORY_OPENABLE);
+                          i.setType("*/*");
+                          i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                          try {
+                              startActivityForResult(i, PEDIR_ARQUIVOS);
+                          } catch (ActivityNotFoundException e) {
+                              arquivosCb = null;
+                              return false;
+                          }
+                          return true;
+                      }
+
+                      // Tela cheia do vídeo do YouTube
+                      @Override
+                      public void onShowCustomView(View view, CustomViewCallback callback) {
+                          if (telaCheia != null) {
+                              callback.onCustomViewHidden();
+                              return;
+                          }
+                          telaCheia = view;
+                          telaCheiaCb = callback;
+                          raiz.addView(view, new FrameLayout.LayoutParams(
+                                  FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                          web.setVisibility(View.GONE);
+                          getWindow().getDecorView().setSystemUiVisibility(
+                                  View.SYSTEM_UI_FLAG_FULLSCREEN
+                                          | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                          | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+                      }
+
+                      @Override
+                      public void onHideCustomView() {
+                          sairDaTelaCheia();
+                      }
+                  });
+
+                  web.loadUrl(BuildConfig.SITE_URL);
+              }
+
+              private void sairDaTelaCheia() {
+                  if (telaCheia == null) {
+                      return;
+                  }
+                  raiz.removeView(telaCheia);
+                  telaCheia = null;
+                  if (telaCheiaCb != null) {
+                      telaCheiaCb.onCustomViewHidden();
+                      telaCheiaCb = null;
+                  }
+                  web.setVisibility(View.VISIBLE);
+                  getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+              }
+
+              @Override
+              protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+                  if (requestCode == PEDIR_ARQUIVOS) {
+                      Uri[] escolhidos = null;
+                      if (resultCode == RESULT_OK && data != null) {
+                          ClipData clip = data.getClipData();
+                          if (clip != null) {
+                              escolhidos = new Uri[clip.getItemCount()];
+                              for (int i = 0; i < escolhidos.length; i++) {
+                                  escolhidos[i] = clip.getItemAt(i).getUri();
+                              }
+                          } else if (data.getData() != null) {
+                              escolhidos = new Uri[]{data.getData()};
+                          }
+                      }
+                      if (arquivosCb != null) {
+                          arquivosCb.onReceiveValue(escolhidos);
+                          arquivosCb = null;
+                      }
+                      return;
+                  }
+                  super.onActivityResult(requestCode, resultCode, data);
+              }
+
+              // Botão voltar: fecha o player, volta ao Início e, no Início, minimiza o app
+              @Override
+              public void onBackPressed() {
+                  if (telaCheia != null) {
+                      sairDaTelaCheia();
+                      return;
+                  }
+                  String js = "(function(){try{"
+                          + "if(typeof scr!=='undefined'){"
+                          + "if(scr===0){closePlayer();return 'ok';}"
+                          + "if(scr!==4){go(4);return 'ok';}"
+                          + "}}catch(e){}return 'no';})()";
+                  web.evaluateJavascript(js, new ValueCallback<String>() {
+                      @Override
+                      public void onReceiveValue(String valor) {
+                          if (valor == null || !valor.contains("ok")) {
+                              moveTaskToBack(true);
+                          }
+                      }
+                  });
+              }
+
+              @Override
+              protected void onDestroy() {
+                  if (arquivosCb != null) {
+                      arquivosCb.onReceiveValue(null);
+                      arquivosCb = null;
+                  }
+                  if (web != null) {
+                      web.destroy();
+                  }
+                  super.onDestroy();
+              }
+          }
+          EOF_ARQUIVO
+          cat > $P/src/main/res/values/strings.xml <<'EOF_ARQUIVO'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Player de Música</string>
+          </resources>
+          EOF_ARQUIVO
+          cat > $P/src/main/assets/offline.html <<'EOF_ARQUIVO'
+          <!doctype html>
+          <html lang="pt-BR">
+          <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Sem conexão</title>
+          <style>
+          body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0816;color:#f6f1ff;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+          h1{margin:0 0 8px;font-size:26px}
+          p{margin:0;color:rgba(246,241,255,.7);max-width:340px;line-height:1.5}
+          button{margin-top:18px;padding:12px 24px;border:0;border-radius:999px;background:#f6f1ff;color:#1a1230;font-weight:700;font-size:16px}
+          </style>
+          </head>
+          <body>
+          <div>
+          <h1>Sem conexão</h1>
+          <p>Não consegui abrir o Player de Música agora. Confira a internet e tente de novo. Depois da primeira abertura, o app passa a abrir sem internet.</p>
+          <button id="b">Tentar de novo</button>
+          </div>
+          <script>
+          document.getElementById('b').onclick = function () {
+            var u = new URLSearchParams(location.search).get('u');
+            if (u) { location.href = u; } else { history.back(); }
+          };
+          </script>
+          </body>
+          </html>
+          EOF_ARQUIVO
+          cp icon-192.png $P/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
+      - name: Compilar o APK
+        working-directory: build_android
+        run: gradle assembleDebug -PSITE_URL="$SITE_URL" --no-daemon
+
+      - name: Separar o arquivo
+        run: cp build_android/build/outputs/apk/debug/*-debug.apk Player-de-Musica.apk
+
+      - name: Guardar o APK na página da execução
+        uses: actions/upload-artifact@v4
+        with:
+          name: Player-de-Musica-apk
+          path: Player-de-Musica.apk
+
+      - name: Publicar o APK para baixar no celular
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Player de Música (APK ${{ github.run_number }})
+          body: |
+            App Android do Player de Música.
+            Baixe o arquivo Player-de-Musica.apk abaixo e instale no celular.
+            O app abre este endereço: ${{ env.SITE_URL }}
+          files: Player-de-Musica.apk
+          
