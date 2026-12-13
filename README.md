@@ -1,4 +1,4 @@
-# Player de Música
+# Lunify
 
 Player de música no navegador, com capa da música, temas animados e letras sincronizadas.
 Toca as músicas do seu aparelho e vídeos do YouTube (player oficial) na mesma fila.
@@ -77,13 +77,7 @@ Usa o player oficial incorporado: os anúncios e as regras do YouTube continuam 
 
 Ficam salvas no navegador. As músicas do YouTube e as do celular (que ficam salvas no app) tocam sempre. A fila atual não é salva.
 
-## Publicar no GitHub Pages
-
-1. Crie um repositório e envie **todos** os arquivos desta pasta: `index.html`, `manifest.webmanifest`, `sw.js`, os três `icon-*.png`, o `README.md` e o `LICENSE`.
-2. Em **Settings > Pages**, escolha **Deploy from a branch**, branch `main`, pasta `/ (root)`.
-3. Em alguns minutos o app abre em `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`.
-
-## Instalar como app no celular (PWA)
+## Instalar como app no celular (PW)
 
 O site já é um app instalável, sem loja e sem baixar arquivo:
 - **Android (Chrome):** abra o endereço do site, vá na aba **Temas** e toque em **Instalar app** (ou use o menu ⋮ > Instalar app).
