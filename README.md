@@ -77,12 +77,6 @@ Usa o player oficial incorporado: os anúncios e as regras do YouTube continuam 
 
 Ficam salvas no navegador. As músicas do YouTube e as do celular (que ficam salvas no app) tocam sempre. A fila atual não é salva.
 
-## Publicar no GitHub Pages
-
-1. Crie um repositório e envie **todos** os arquivos desta pasta: `index.html`, `manifest.webmanifest`, `sw.js`, os três `icon-*.png`, o `README.md` e o `LICENSE`.
-2. Em **Settings > Pages**, escolha **Deploy from a branch**, branch `main`, pasta `/ (root)`.
-3. Em alguns minutos o app abre em `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`.
-
 ## Instalar como app no celular (PWA)
 
 O site já é um app instalável, sem loja e sem baixar arquivo:
@@ -92,10 +86,6 @@ O site já é um app instalável, sem loja e sem baixar arquivo:
 Depois de instalado, ele abre em tela cheia com o ícone na tela inicial, e **abre sem internet**: as músicas salvas no app, as telas e os temas continuam funcionando. O YouTube, as sugestões e as letras novas precisam de internet. No iPhone, instalar também protege as músicas salvas de serem apagadas por falta de uso.
 
 Se você publicar uma versão nova do `index.html`, quem usa o app recebe a atualização na próxima vez que abrir com internet.
-
-## Gerar o app Android (.apk)
-
-Dentro da pasta `apk` está o necessário para gerar um app Android de verdade (`.apk`) pela nuvem gratuita do GitHub, só criando um arquivo no repositório. O app usa o ícone `icon-192.png` do repositório, abre o seu site dentro dele, usa o seletor de arquivos do Android para adicionar músicas e se atualiza junto com o site. O fluxo guarda uma chave de assinatura fixa (`lunify-debug.keystore`) para que as próximas versões do `.apk` possam ser instaladas por cima, sem perder as músicas salvas. Veja o passo a passo em `apk/COMO-GERAR-O-APK.md`.
 
 Para a App Store da Apple é preciso um Mac, uma conta de desenvolvedor paga e um projeto nativo, e a Apple costuma recusar apps que são só um site embrulhado. No iPhone, a instalação pela Tela de Início (acima) é o caminho prático.
 
